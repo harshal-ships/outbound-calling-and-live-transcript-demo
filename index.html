@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Northwind</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #FFFFFF;
+      --sidebar: #F7F8FA;
+      --surface: #F3F4F6;
+      --hover: #ECEEF2;
+      --selected: #E6E8EE;
+      --border: #E6E8EC;
+      --border-strong: #D0D5DD;
+      --ink: #111315;
+      --ink-secondary: #5A606A;
+      --ink-muted: #949BA6;
+      --accent: #1A73E8;
+      --live: #16A34A;
+      --danger: #DC2626;
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .shell {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      height: 100vh;
+    }
+
+    /* Sidebar (ChatGPT-style call history) */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      background: var(--sidebar);
+      border-right: 1px solid var(--border);
+      min-height: 0;
+    }
+
+    .sidebar-top {
+      padding: 20px 16px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 4px;
+    }
+
+    .brand {
+      font-size: 19px;
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+    }
+
+    .conn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ink-muted);
+      flex-shrink: 0;
+    }
+    .dot.ready { background: var(--live); }
+    .dot.err { background: var(--danger); }
+
+    .btn-new {
+      width: 100%;
+      height: 40px;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: background-color 0.12s;
+    }
+
+    .btn-new:hover {
+      background: var(--hover);
+    }
+
+    .history-label {
+      padding: 6px 20px 8px;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+    }
+
+    .history-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0 10px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .history-empty {
+      padding: 12px 10px;
+      font-size: 14px;
+      color: var(--ink-muted);
+    }
+
+    .history-item {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 10px 32px 10px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background-color 0.12s;
+    }
+
+    .history-item:hover {
+      background: var(--hover);
+    }
+
+    .history-item.active {
+      background: var(--selected);
+    }
+
+    .history-phone {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .history-sub {
+      font-size: 12px;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .history-del {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 24px;
+      height: 24px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--ink-muted);
+      font-size: 16px;
+      line-height: 1;
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity 0.12s, background-color 0.12s, color 0.12s;
+    }
+
+    .history-item:hover .history-del {
+      opacity: 1;
+    }
+
+    .history-del:hover {
+      background: rgba(0, 0, 0, 0.06);
+      color: var(--danger);
+    }
+
+    /* Main stage */
+    .main {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      background: var(--bg);
+      overflow-y: auto;
+    }
+
+    .stage {
+      width: 100%;
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 36px 32px 48px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+    }
+
+    /* Dialer */
+    .dialer {
+      padding-bottom: 28px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .dial-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .phone-input {
+      flex: 1;
+      height: 54px;
+      padding: 0 20px;
+      font-family: var(--font-mono);
+      font-size: 20px;
+      color: var(--ink);
+      background: var(--sidebar);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      outline: none;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+
+    .phone-input::placeholder { color: var(--ink-muted); }
+    .phone-input:focus {
+      background: var(--bg);
+      border-color: var(--ink);
+    }
+
+    .prompt-input {
+      width: 100%;
+      height: 44px;
+      margin-top: 12px;
+      padding: 0 18px;
+      font-family: var(--font-sans);
+      font-size: 15px;
+      color: var(--ink);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .prompt-input::placeholder { color: var(--ink-muted); }
+    .prompt-input:focus { border-color: var(--ink); }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 54px;
+      padding: 0 28px;
+      border-radius: 999px;
+      border: none;
+      background: var(--ink);
+      color: #FFFFFF;
+      font-family: var(--font-sans);
+      font-size: 16px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: opacity 0.15s;
+    }
+
+    .btn-primary:hover:not(:disabled) { opacity: 0.88; }
+    .btn-primary:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .btn-danger {
+      height: 54px;
+      padding: 0 24px;
+      border-radius: 999px;
+      border: 1px solid var(--danger);
+      background: #FFFFFF;
+      color: var(--danger);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      display: none;
+    }
+
+    .btn-danger.visible {
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .btn-danger:hover {
+      background: var(--danger);
+      color: #FFFFFF;
+    }
+
+    .feedback {
+      margin-top: 12px;
+      min-height: 20px;
+      font-size: 14px;
+      color: var(--ink-secondary);
+    }
+    .feedback.err { color: var(--danger); }
+
+    /* Past call header (when viewing saved call) */
+    .saved-header {
+      display: none;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .saved-header.visible { display: block; }
+
+    .saved-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .saved-phone {
+      font-family: var(--font-mono);
+      font-size: 24px;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+    }
+
+    .saved-meta {
+      margin-top: 6px;
+      font-size: 14px;
+      color: var(--ink-secondary);
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .saved-prompt {
+      margin-top: 12px;
+      font-size: 15px;
+      color: var(--ink-secondary);
+    }
+
+    .btn-redial {
+      height: 40px;
+      padding: 0 18px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-redial:hover { background: var(--hover); }
+
+    /* Transcript */
+    .transcript-section {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding-top: 28px;
+      min-height: 0;
+    }
+
+    .transcript-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 22px;
+    }
+
+    .transcript-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .transcript-title {
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+    }
+
+    .state-tag {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--ink-secondary);
+      text-transform: uppercase;
+    }
+
+    .state-tag.dialing { color: var(--accent); background: #EFF6FF; }
+    .state-tag.connected { color: var(--live); background: #F0FDF4; }
+
+    .timer {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .log {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .log-empty {
+      color: var(--ink-muted);
+      font-size: 16px;
+    }
+
+    .turn {
+      display: grid;
+      grid-template-columns: 76px 70px 1fr;
+      gap: 16px;
+      align-items: baseline;
+    }
+
+    .turn-ts {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .turn-role {
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .turn-role.agent { color: var(--accent); }
+    .turn-role.user { color: var(--ink); }
+
+    .turn-text {
+      font-size: 17px;
+      line-height: 1.6;
+      color: var(--ink);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    @media (max-width: 780px) {
+      .shell { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+      .sidebar { max-height: 220px; border-right: none; border-bottom: 1px solid var(--border); }
+      .stage { padding: 24px 18px 36px; }
+      .dial-row { flex-direction: column; align-items: stretch; }
+      .turn { grid-template-columns: 64px 1fr; gap: 4px 12px; }
+      .turn-text { grid-column: 1 / -1; font-size: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand-row">
+          <span class="brand">Northwind</span>
+          <span class="conn-pill">
+            <span id="status-dot" class="dot"></span>
+            <span id="status-text">Connecting</span>
+          </span>
+        </div>
+        <button id="new-call-btn" class="btn-new" type="button">
+          <span>New call</span>
+          <span>+</span>
+        </button>
+      </div>
+      <div class="history-label">Calls</div>
+      <div id="history-list" class="history-list">
+        <div class="history-empty">No calls yet.</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="stage">
+        <section id="dialer-section" class="dialer">
+          <form id="dial-form">
+            <div class="dial-row">
+              <input
+                id="phone"
+                class="phone-input"
+                type="tel"
+                placeholder="+65 9123 4567"
+                required
+                autocomplete="off"
+              />
+              <button id="call-btn" class="btn-primary" type="submit">Make outbound call</button>
+              <button id="end-btn" class="btn-danger" type="button">Hang up</button>
+            </div>
+            <input
+              id="prompt"
+              class="prompt-input"
+              type="text"
+              placeholder="What should the agent say? (optional)"
+              value="Check in briefly and confirm our meeting tomorrow at 2 PM."
+            />
+            <div id="feedback" class="feedback"></div>
+          </form>
+        </section>
+
+        <section id="saved-header" class="saved-header">
+          <div class="saved-top">
+            <span id="saved-phone" class="saved-phone"></span>
+            <button id="redial-btn" class="btn-redial" type="button">Redial</button>
+          </div>
+          <div id="saved-meta" class="saved-meta"></div>
+          <div id="saved-prompt" class="saved-prompt"></div>
+        </section>
+
+        <section class="transcript-section">
+          <div class="transcript-head">
+            <div class="transcript-meta">
+              <span class="transcript-title">Live Transcript</span>
+              <span id="call-badge" class="state-tag">Idle</span>
+              <span id="call-timer" class="timer">00:00</span>
+            </div>
+          </div>
+          <div id="log" class="log">
+            <div id="log-empty" class="log-empty">Transcript appears here once the call connects.</div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    let calls = [];
+    let liveCall = { id: null, status: "idle", phone: null, connected_at: null };
+    let viewingCallId = null; // null = new/live dialer view; string = viewing saved/active call id
+    let activeTurn = null;
+    let timerInterval = null;
+    let callStartedAt = null;
+    let agentConnected = false;
+    let sseConnected = false;
+
+    const historyList = document.getElementById("history-list");
+    const newCallBtn = document.getElementById("new-call-btn");
+    const dialerSection = document.getElementById("dialer-section");
+    const savedHeader = document.getElementById("saved-header");
+    const savedPhoneEl = document.getElementById("saved-phone");
+    const savedMetaEl = document.getElementById("saved-meta");
+    const savedPromptEl = document.getElementById("saved-prompt");
+    const redialBtn = document.getElementById("redial-btn");
+
+    const dialForm = document.getElementById("dial-form");
+    const phoneInput = document.getElementById("phone");
+    const promptInput = document.getElementById("prompt");
+    const callBtn = document.getElementById("call-btn");
+    const endBtn = document.getElementById("end-btn");
+    const feedback = document.getElementById("feedback");
+    const logEl = document.getElementById("log");
+    const statusDot = document.getElementById("status-dot");
+    const statusText = document.getElementById("status-text");
+    const callBadge = document.getElementById("call-badge");
+    const callTimer = document.getElementById("call-timer");
+
+    let currentSavedRecord = null;
+
+    function fmtTime(iso) {
+      const d = iso ? new Date(iso) : new Date();
+      return d.toTimeString().slice(0, 8);
+    }
+
+    function fmtShortDate(iso) {
+      if (!iso) return "";
+      const d = new Date(iso);
+      const now = new Date();
+      const sameDay = d.toDateString() === now.toDateString();
+      if (sameDay) {
+        return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      }
+      return d.toLocaleDateString([], { month: "short", day: "numeric" });
+    }
+
+    function fmtDuration(sec) {
+      const s = Math.max(0, Math.floor(sec || 0));
+      const mm = String(Math.floor(s / 60)).padStart(2, "0");
+      const ss = String(s % 60).padStart(2, "0");
+      return `${mm}:${ss}`;
+    }
+
+    function updateHeaderStatus(missingEnv) {
+      if (missingEnv && missingEnv.length) {
+        statusDot.className = "dot err";
+        statusText.textContent = `Missing ${missingEnv[0]}`;
+      } else if (agentConnected && sseConnected) {
+        statusDot.className = "dot ready";
+        statusText.textContent = "Ready";
+      } else {
+        statusDot.className = "dot";
+        statusText.textContent = "Connecting";
+      }
+    }
+
+    function startTimer(connectedAtIso) {
+      stopTimer();
+      const parsed = connectedAtIso ? Date.parse(connectedAtIso) : NaN;
+      callStartedAt = Number.isFinite(parsed) ? parsed : Date.now();
+      const tick = () => {
+        callTimer.textContent = fmtDuration((Date.now() - callStartedAt) / 1000);
+      };
+      tick();
+      timerInterval = setInterval(tick, 1000);
+    }
+
+    function stopTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function isLiveActive() {
+      return liveCall.status === "dialing" || liveCall.status === "connected";
+    }
+
+    function isViewingLiveCall() {
+      return viewingCallId === null || (liveCall.id && viewingCallId === liveCall.id);
+    }
+
+    function syncDialerControls() {
+      const active = isLiveActive();
+      callBtn.style.display = active ? "none" : "inline-flex";
+      callBtn.disabled = active;
+      callBtn.textContent = "Make outbound call";
+      endBtn.classList.toggle("visible", active);
+      phoneInput.disabled = active;
+      promptInput.disabled = active;
+    }
+
+    function setTranscriptStatus(status, connectedAt, durationSeconds) {
+      callBadge.className = `state-tag ${status}`;
+      callBadge.textContent = status === "connected" ? "Live" : status;
+      if (status === "connected") {
+        startTimer(connectedAt);
+      } else if (status === "dialing") {
+        stopTimer();
+        callTimer.textContent = "00:00";
+      } else {
+        stopTimer();
+        if (typeof durationSeconds === "number") {
+          callTimer.textContent = fmtDuration(durationSeconds);
+        }
+      }
+    }
+
+    function resetTranscript(placeholder) {
+      activeTurn = null;
+      logEl.innerHTML = "";
+      const empty = document.createElement("div");
+      empty.id = "log-empty";
+      empty.className = "log-empty";
+      empty.textContent = placeholder;
+      logEl.appendChild(empty);
+    }
+
+    function appendTranscriptDelta(role, text, ts) {
+      if (!text) return;
+      const normalized = role === "agent" ? "agent" : "user";
+      const label = normalized === "agent" ? "Agent" : "Caller";
+
+      if (activeTurn && activeTurn.role === normalized) {
+        activeTurn.textEl.textContent += text;
+        return;
+      }
+
+      const trimmed = text.trimStart();
+      if (!trimmed) return;
+
+      const empty = document.getElementById("log-empty");
+      if (empty) empty.remove();
+
+      const row = document.createElement("div");
+      row.className = "turn";
+
+      const tsEl = document.createElement("span");
+      tsEl.className = "turn-ts";
+      tsEl.textContent = fmtTime(ts);
+
+      const roleEl = document.createElement("span");
+      roleEl.className = `turn-role ${normalized}`;
+      roleEl.textContent = label;
+
+      const textEl = document.createElement("span");
+      textEl.className = "turn-text";
+      textEl.textContent = trimmed;
+
+      row.appendChild(tsEl);
+      row.appendChild(roleEl);
+      row.appendChild(textEl);
+      logEl.appendChild(row);
+
+      activeTurn = { role: normalized, textEl };
+    }
+
+    function renderHistory() {
+      historyList.innerHTML = "";
+      if (!calls.length) {
+        const empty = document.createElement("div");
+        empty.className = "history-empty";
+        empty.textContent = "No calls yet.";
+        historyList.appendChild(empty);
+        return;
+      }
+
+      calls.forEach((c) => {
+        const item = document.createElement("div");
+        item.className = "history-item" + (viewingCallId === c.id ? " active" : "");
+
+        const phoneRow = document.createElement("div");
+        phoneRow.className = "history-phone";
+        if (c.status === "connected" || c.status === "dialing") {
+          const d = document.createElement("span");
+          d.className = "dot ready";
+          phoneRow.appendChild(d);
+        }
+        const phoneTxt = document.createElement("span");
+        phoneTxt.textContent = c.phone;
+        phoneRow.appendChild(phoneTxt);
+
+        const sub = document.createElement("div");
+        sub.className = "history-sub";
+        const when = fmtShortDate(c.started_at);
+        if (c.status === "connected") {
+          sub.textContent = `${when} · Live`;
+        } else if (c.status === "dialing") {
+          sub.textContent = `${when} · Ringing`;
+        } else if (c.error) {
+          sub.textContent = `${when} · ${c.error}`;
+        } else if (c.duration_seconds > 0) {
+          sub.textContent = `${when} · ${fmtDuration(c.duration_seconds)}`;
+        } else {
+          sub.textContent = `${when} · Ended`;
+        }
+
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "history-del";
+        del.textContent = "×";
+        del.title = "Delete call";
+        del.addEventListener("click", async (e) => {
+          e.stopPropagation();
+          const res = await fetch(`/api/calls/${c.id}`, { method: "DELETE" });
+          if (res.ok && viewingCallId === c.id) {
+            showNewCallView();
+          }
+        });
+
+        item.appendChild(phoneRow);
+        item.appendChild(sub);
+        if (c.status !== "connected" && c.status !== "dialing") {
+          item.appendChild(del);
+        }
+
+        item.addEventListener("click", () => loadCall(c.id));
+        historyList.appendChild(item);
+      });
+    }
+
+    function showNewCallView() {
+      viewingCallId = isLiveActive() ? liveCall.id : null;
+      currentSavedRecord = null;
+      dialerSection.style.display = "block";
+      savedHeader.classList.remove("visible");
+      feedback.className = "feedback";
+      feedback.textContent = "";
+      syncDialerControls();
+      if (!isLiveActive()) {
+        setTranscriptStatus("idle", null, 0);
+        resetTranscript("Transcript appears here once the call connects.");
+      }
+      renderHistory();
+      phoneInput.focus();
+    }
+
+    async function loadCall(callId) {
+      viewingCallId = callId;
+      renderHistory();
+
+      const res = await fetch(`/api/calls/${callId}`);
+      if (!res.ok) return;
+      const rec = await res.json();
+      currentSavedRecord = rec;
+
+      const isThisLive = liveCall.id === rec.id && isLiveActive();
+      if (isThisLive) {
+        dialerSection.style.display = "block";
+        savedHeader.classList.remove("visible");
+        syncDialerControls();
+      } else {
+        dialerSection.style.display = "none";
+        savedHeader.classList.add("visible");
+        savedPhoneEl.textContent = rec.phone;
+        const metaParts = [new Date(rec.started_at).toLocaleString()];
+        if (rec.duration_seconds > 0) metaParts.push(fmtDuration(rec.duration_seconds));
+        if (rec.error) metaParts.push(rec.error);
+        savedMetaEl.textContent = metaParts.join(" · ");
+        savedPromptEl.textContent = rec.prompt || "";
+      }
+
+      setTranscriptStatus(rec.status, rec.connected_at, rec.duration_seconds);
+      const turns = rec.turns || [];
+      if (!turns.length) {
+        resetTranscript(rec.error ? rec.error : isThisLive ? "Ringing..." : "No transcript recorded.");
+      } else {
+        resetTranscript("");
+        turns.forEach(t => appendTranscriptDelta(t.role, t.text, t.ts));
+      }
+    }
+
+    newCallBtn.addEventListener("click", showNewCallView);
+
+    redialBtn.addEventListener("click", () => {
+      if (currentSavedRecord) {
+        phoneInput.value = currentSavedRecord.phone;
+        if (currentSavedRecord.prompt) {
+          promptInput.value = currentSavedRecord.prompt;
+        }
+      }
+      showNewCallView();
+    });
+
+    const es = new EventSource("/api/events");
+
+    es.onopen = () => {
+      sseConnected = true;
+      updateHeaderStatus();
+    };
+
+    es.onerror = () => {
+      sseConnected = false;
+      updateHeaderStatus();
+    };
+
+    es.onmessage = (msg) => {
+      let ev;
+      try {
+        ev = JSON.parse(msg.data);
+      } catch {
+        return;
+      }
+
+      if (ev.type === "init") {
+        agentConnected = !!ev.agent_connected;
+        updateHeaderStatus(ev.missing_env);
+        calls = Array.isArray(ev.calls) ? ev.calls : [];
+        if (ev.call) {
+          liveCall = ev.call;
+        }
+        syncDialerControls();
+        if (isLiveActive()) {
+          viewingCallId = liveCall.id;
+          if (liveCall.phone) phoneInput.value = liveCall.phone;
+          setTranscriptStatus(liveCall.status, liveCall.connected_at);
+          if (Array.isArray(ev.turns) && ev.turns.length) {
+            resetTranscript("");
+            ev.turns.forEach(t => appendTranscriptDelta(t.role, t.text, t.ts));
+          } else {
+            resetTranscript("Ringing...");
+          }
+        }
+        renderHistory();
+        return;
+      }
+
+      if (ev.type === "agent_status") {
+        agentConnected = !!ev.agent_connected;
+        updateHeaderStatus();
+        return;
+      }
+
+      if (ev.type === "history_updated") {
+        calls = Array.isArray(ev.calls) ? ev.calls : [];
+        renderHistory();
+        return;
+      }
+
+      if (ev.type === "status") {
+        liveCall = {
+          id: ev.call_id,
+          status: ev.status,
+          phone: ev.phone,
+          connected_at: ev.connected_at
+        };
+        if (Array.isArray(ev.calls)) {
+          calls = ev.calls;
+        }
+        syncDialerControls();
+        renderHistory();
+
+        if (isViewingLiveCall()) {
+          activeTurn = null;
+          const summary = calls.find(c => c.id === ev.call_id);
+          setTranscriptStatus(ev.status, ev.connected_at, summary ? summary.duration_seconds : undefined);
+          if (ev.status === "ended" && ev.detail) {
+            feedback.className = "feedback";
+            feedback.textContent = ev.detail;
+          } else if (ev.status === "connected") {
+            feedback.className = "feedback";
+            feedback.textContent = "";
+          }
+        }
+        return;
+      }
+
+      if (ev.type === "transcript") {
+        if (isViewingLiveCall() && (!ev.call_id || !viewingCallId || ev.call_id === viewingCallId)) {
+          appendTranscriptDelta(ev.role, ev.text, ev.ts);
+        }
+        return;
+      }
+
+      if (ev.type === "error") {
+        if (isViewingLiveCall()) {
+          activeTurn = null;
+          feedback.className = "feedback err";
+          feedback.textContent = ev.detail || "Call error";
+        }
+      }
+    };
+
+    async function refreshStatus() {
+      try {
+        const res = await fetch("/api/status");
+        const data = await res.json();
+        agentConnected = !!data.agent_connected;
+        updateHeaderStatus(data.missing_env);
+        if (!agentConnected && (!data.missing_env || !data.missing_env.length)) {
+          setTimeout(refreshStatus, 1500);
+        }
+      } catch {
+        setTimeout(refreshStatus, 2000);
+      }
+    }
+    refreshStatus();
+
+    dialForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      feedback.className = "feedback";
+      feedback.textContent = "";
+
+      const phone = phoneInput.value.trim();
+      if (!phone) return;
+
+      callBtn.disabled = true;
+      callBtn.textContent = "Dialing...";
+
+      try {
+        const res = await fetch("/api/call", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            phone,
+            prompt: promptInput.value.trim() || null
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.detail || "Failed to place call");
+        }
+        viewingCallId = data.call_id;
+        resetTranscript("Ringing...");
+        renderHistory();
+      } catch (err) {
+        feedback.className = "feedback err";
+        feedback.textContent = err.message;
+        callBtn.disabled = false;
+        callBtn.textContent = "Make outbound call";
+      }
+    });
+
+    endBtn.addEventListener("click", async () => {
+      endBtn.disabled = true;
+      try {
+        const res = await fetch("/api/hangup", { method: "POST" });
+        const data = await res.json();
+        if (!data.ok) {
+          const st = await (await fetch("/api/status")).json();
+          if (st.call) {
+            liveCall = st.call;
+            syncDialerControls();
+            setTranscriptStatus(liveCall.status, liveCall.connected_at);
+          }
+        }
+      } catch {
+      } finally {
+        endBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
