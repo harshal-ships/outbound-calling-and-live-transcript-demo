@@ -2,6 +2,9 @@
 call_history.json
 call_history.json.tmp
 
+# Standalone skill repo
+agy-ui-skill/
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]

@@ -103,9 +103,10 @@ class CallStore:
         tmp.write_text(json.dumps(self._calls, indent=2, ensure_ascii=False), encoding="utf-8")
         os.replace(tmp, self._path)
 
-    def create(self, phone: str, prompt: str) -> dict:
+    def create(self, phone: str, prompt: str, contact_name: Optional[str] = None) -> dict:
         rec = {
             "id": uuid.uuid4().hex[:12],
+            "contact_name": contact_name or "",
             "phone": phone,
             "prompt": prompt,
             "status": "dialing",
@@ -130,6 +131,7 @@ class CallStore:
         return [
             {
                 "id": r["id"],
+                "contact_name": r.get("contact_name", ""),
                 "phone": r["phone"],
                 "prompt": r.get("prompt", ""),
                 "status": r["status"],
@@ -164,7 +166,11 @@ class CallStore:
             return False
         turns = rec["turns"]
         if turns and turns[-1]["role"] == role:
-            turns[-1]["text"] += text
+            prev = turns[-1]["text"]
+            if prev and prev[-1] in ".?!" and not text[0].isspace():
+                turns[-1]["text"] += " " + text
+            else:
+                turns[-1]["text"] += text
         else:
             trimmed = text.lstrip()
             if not trimmed:
@@ -218,6 +224,7 @@ agent_task: Optional[asyncio.Task] = None
 active_call: Optional[Call] = None
 active_call_id: Optional[str] = None
 active_call_task: Optional[asyncio.Task] = None
+active_model_session: Optional["_TrackedSession"] = None
 hangup_task: Optional[asyncio.Task] = None
 hangup_requested: bool = False
 last_agent_audio_at: float = 0.0
@@ -367,7 +374,30 @@ class _TrackedSession(ModelSession):
     async def send_tool_result(self, call_id: str, result: dict) -> None:
         await self._inner.send_tool_result(call_id, result)
 
+    async def inject_instruction(self, text: str) -> None:
+        """Inject a live mid-call instruction into the active Gemini Live session."""
+        raw_session = getattr(self._inner, "_session", None)
+        if raw_session is None:
+            raise RuntimeError("Active model session does not support live instructions.")
+        await raw_session.send_client_content(
+            turns=types.Content(
+                role="user",
+                parts=[
+                    types.Part(
+                        text=(
+                            "[LIVE ADMIN UPDATE — do not read this tag or mention an admin; "
+                            f"naturally incorporate this update right away in your next reply to the caller]: {text}"
+                        )
+                    )
+                ],
+            ),
+            turn_complete=True,
+        )
+
     async def close(self) -> None:
+        global active_model_session
+        if active_model_session is self:
+            active_model_session = None
         if not self._closed:
             self._closed = True
             if current_call.get("id") == self._call_id and current_call.get("status") != "ended":
@@ -382,9 +412,12 @@ class _TrackedModel(VoiceModel):
         self._phone = phone
 
     async def open(self) -> ModelSession:
+        global active_model_session
         session = await self._inner.open()
+        tracked = _TrackedSession(session, self._call_id, self._phone)
+        active_model_session = tracked
         _set_call_state("connected", self._phone, call_id=self._call_id)
-        return _TrackedSession(session, self._call_id, self._phone)
+        return tracked
 
 
 async def handle_transcript(delta: TranscriptDelta) -> None:
@@ -572,7 +605,12 @@ app = FastAPI(title="Northwind", lifespan=lifespan)
 
 class CallRequest(BaseModel):
     phone: str
+    contact_name: Optional[str] = None
     prompt: Optional[str] = None
+
+
+class InstructionRequest(BaseModel):
+    text: str
 
 
 def _normalize_phone(raw: str) -> str:
@@ -584,10 +622,12 @@ def _normalize_phone(raw: str) -> str:
     return cleaned if cleaned.startswith("+") else f"+{cleaned}"
 
 
-def _build_instruction(prompt: str) -> str:
+def _build_instruction(prompt: str, contact_name: Optional[str] = None) -> str:
+    who = f"You are calling {contact_name}. " if contact_name else ""
     return (
         "You are an outbound voice assistant calling from Northwind. "
-        "Speak concisely, naturally, and politely. Keep each turn to 1-2 short sentences. "
+        f"{who}"
+        "Speak concisely, naturally, and politely in English. Keep each turn to 1-2 short sentences. "
         "Stay on the line while the conversation is active and do not hang up after your greeting. "
         "When the person says goodbye/bye or asks you to hang up or end the call, "
         "say a brief goodbye and call the hang_up tool. "
@@ -656,6 +696,7 @@ async def make_call(req: CallRequest) -> dict:
         raise HTTPException(status_code=400, detail=str(exc))
 
     prompt = (req.prompt or "").strip() or DEFAULT_PROMPT
+    contact_name = (req.contact_name or "").strip() or None
 
     async with call_lock:
         if current_call.get("status") in ("dialing", "connected"):
@@ -665,12 +706,18 @@ async def make_call(req: CallRequest) -> dict:
             )
 
         hangup_requested = False
-        rec = store.create(phone, prompt)
+        rec = store.create(phone, prompt, contact_name=contact_name)
         active_call_id = rec["id"]
 
+        greeting = (
+            f"The person ({contact_name}) just picked up your outbound phone call. Greet them briefly by name and state why you are calling."
+            if contact_name
+            else "The person just picked up your outbound phone call. Greet them briefly and state why you are calling."
+        )
+
         gemini = GeminiLive(
-            instruction=_build_instruction(prompt),
-            greeting="The person just picked up your outbound phone call. Greet them briefly and state why you are calling.",
+            instruction=_build_instruction(prompt, contact_name=contact_name),
+            greeting=greeting,
             tools=[HANG_UP_TOOL],
             api_key=os.getenv("GEMINI_API_KEY"),
         )
@@ -724,6 +771,22 @@ async def hangup_call() -> dict:
     if call is not None or task is not None or was_active:
         return {"ok": True}
     return {"ok": False, "detail": "No active call"}
+
+
+@app.post("/api/instruct")
+async def instruct_agent(req: InstructionRequest) -> dict:
+    text = req.text.strip()
+    if not text:
+        raise HTTPException(status_code=400, detail="Instruction cannot be empty.")
+    if current_call.get("status") != "connected" or active_model_session is None:
+        raise HTTPException(status_code=409, detail="No live call is connected.")
+    try:
+        await active_model_session.inject_instruction(text)
+    except Exception as exc:
+        logger.exception("inject_instruction failed")
+        raise HTTPException(status_code=500, detail=f"Failed to send instruction: {exc}")
+    logger.info("Injected live admin instruction: %s", text)
+    return {"ok": True, "text": text}
 
 
 @app.get("/api/events")

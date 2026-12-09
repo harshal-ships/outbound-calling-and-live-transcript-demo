@@ -6,24 +6,29 @@
   <title>Northwind</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg: #FFFFFF;
-      --sidebar: #F7F8FA;
-      --surface: #F3F4F6;
-      --hover: #ECEEF2;
-      --selected: #E6E8EE;
+      --surface-1: #F8F9FA;
+      --surface-2: #F1F3F4;
+      --surface-3: #E8EAED;
       --border: #E6E8EC;
-      --border-strong: #D0D5DD;
-      --ink: #111315;
-      --ink-secondary: #5A606A;
-      --ink-muted: #949BA6;
-      --accent: #1A73E8;
-      --live: #16A34A;
-      --danger: #DC2626;
+      --border-strong: #DADCE0;
+      --ink: #1F1F1F;
+      --ink-strong: #111315;
+      --ink-secondary: #5F6368;
+      --ink-muted: #80868B;
+      --blue: #0B57D0;
+      --blue-bright: #1A73E8;
+      --blue-tint: #E8F0FE;
+      --green: #137333;
+      --green-tint: #E6F4EA;
+      --red: #C5221F;
+      --font-display: "Plus Jakarta Sans", "Inter", -apple-system, sans-serif;
       --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --ease: cubic-bezier(0.2, 0, 0, 1);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -40,15 +45,15 @@
 
     .shell {
       display: grid;
-      grid-template-columns: 280px 1fr;
+      grid-template-columns: 296px 1fr;
       height: 100vh;
     }
 
-    /* Sidebar (ChatGPT-style call history) */
+    /* Sidebar */
     .sidebar {
       display: flex;
       flex-direction: column;
-      background: var(--sidebar);
+      background: var(--surface-1);
       border-right: 1px solid var(--border);
       min-height: 0;
     }
@@ -68,10 +73,11 @@
     }
 
     .brand {
-      font-size: 19px;
-      font-weight: 600;
-      letter-spacing: -0.025em;
-      color: var(--ink);
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--ink-strong);
     }
 
     .conn-pill {
@@ -81,6 +87,10 @@
       font-size: 12px;
       font-weight: 500;
       color: var(--ink-secondary);
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--bg);
+      border: 1px solid var(--border);
     }
 
     .dot {
@@ -90,54 +100,219 @@
       background: var(--ink-muted);
       flex-shrink: 0;
     }
-    .dot.ready { background: var(--live); }
-    .dot.err { background: var(--danger); }
+    .dot.ready { background: #16A34A; }
+    .dot.err { background: var(--red); }
 
     .btn-new {
       width: 100%;
       height: 40px;
       padding: 0 14px;
-      border-radius: 10px;
+      border-radius: 999px;
       border: 1px solid var(--border-strong);
       background: var(--bg);
-      color: var(--ink);
+      color: var(--ink-strong);
       font-family: var(--font-sans);
       font-size: 14px;
       font-weight: 500;
-      text-align: left;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      transition: background-color 0.12s;
+      transition: background-color 150ms var(--ease);
     }
 
-    .btn-new:hover {
-      background: var(--hover);
+    .btn-new:hover { background: var(--surface-2); }
+
+    .sidebar-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 4px 10px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
     }
 
-    .history-label {
-      padding: 6px 20px 8px;
-      font-size: 12px;
+    .sb-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px 6px;
+    }
+
+    .sb-label {
+      font-size: 11px;
       font-weight: 600;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.06em;
       color: var(--ink-muted);
     }
 
-    .history-list {
-      flex: 1;
-      overflow-y: auto;
-      padding: 0 10px 16px;
+    .sb-add-btn {
+      border: none;
+      background: transparent;
+      color: var(--blue-bright);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+
+    .sb-add-btn:hover { background: var(--blue-tint); }
+
+    /* Inline add contact form in sidebar */
+    .add-contact-form {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      margin: 0 4px 10px;
+      padding: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+    }
+
+    .add-contact-form.open { display: flex; }
+
+    .add-contact-form input {
+      height: 36px;
+      padding: 0 12px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--surface-1);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      outline: none;
+    }
+
+    .add-contact-form input.mono { font-family: var(--font-mono); }
+    .add-contact-form input:focus { background: var(--bg); border-color: var(--ink-strong); }
+
+    .add-contact-actions {
+      display: flex;
+      gap: 6px;
+      justify-content: flex-end;
+      margin-top: 2px;
+    }
+
+    .btn-xs {
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .btn-xs.save {
+      border: none;
+      background: var(--ink-strong);
+      color: #FFFFFF;
+    }
+
+    .btn-xs.cancel {
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--ink-secondary);
+    }
+
+    .sb-list {
       display: flex;
       flex-direction: column;
       gap: 2px;
     }
 
-    .history-empty {
-      padding: 12px 10px;
-      font-size: 14px;
+    .sb-empty {
+      padding: 8px 10px;
+      font-size: 13px;
       color: var(--ink-muted);
+    }
+
+    .contact-item {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 72px 8px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background-color 150ms var(--ease);
+    }
+
+    .contact-item:hover { background: var(--surface-2); }
+    .contact-item.active { background: var(--surface-3); }
+
+    .item-actions {
+      position: absolute;
+      right: 6px;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      opacity: 0;
+      transition: opacity 120ms var(--ease);
+    }
+
+    .contact-item:hover .item-actions { opacity: 1; }
+
+    .item-act-btn {
+      height: 24px;
+      padding: 0 7px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--blue-bright);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .item-act-btn:hover { background: var(--blue-tint); }
+    .item-act-btn.del { width: 24px; padding: 0; font-size: 16px; color: var(--ink-muted); }
+    .item-act-btn.del:hover { background: rgba(0,0,0,0.06); color: var(--red); }
+
+    .avatar-sm {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--ink-strong);
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .contact-meta {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.3;
+    }
+
+    .contact-name {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink-strong);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .contact-phone {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-secondary);
     }
 
     .history-item {
@@ -145,28 +320,25 @@
       display: flex;
       flex-direction: column;
       gap: 2px;
-      padding: 10px 32px 10px 12px;
+      padding: 9px 30px 9px 12px;
       border-radius: 10px;
       cursor: pointer;
-      transition: background-color 0.12s;
+      transition: background-color 150ms var(--ease);
     }
 
-    .history-item:hover {
-      background: var(--hover);
-    }
+    .history-item:hover { background: var(--surface-2); }
+    .history-item.active { background: var(--surface-3); }
 
-    .history-item.active {
-      background: var(--selected);
-    }
-
-    .history-phone {
-      font-family: var(--font-mono);
+    .history-title {
       font-size: 14px;
       font-weight: 500;
-      color: var(--ink);
+      color: var(--ink-strong);
       display: flex;
       align-items: center;
       gap: 7px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .history-sub {
@@ -177,9 +349,9 @@
       text-overflow: ellipsis;
     }
 
-    .history-del {
+    .item-del {
       position: absolute;
-      right: 8px;
+      right: 6px;
       top: 50%;
       transform: translateY(-50%);
       width: 24px;
@@ -192,17 +364,12 @@
       line-height: 1;
       cursor: pointer;
       opacity: 0;
-      transition: opacity 0.12s, background-color 0.12s, color 0.12s;
+      transition: opacity 120ms var(--ease), color 120ms var(--ease);
     }
 
-    .history-item:hover .history-del {
-      opacity: 1;
-    }
-
-    .history-del:hover {
-      background: rgba(0, 0, 0, 0.06);
-      color: var(--danger);
-    }
+    .contact-item:hover .item-del,
+    .history-item:hover .item-del { opacity: 1; }
+    .item-del:hover { color: var(--red); background: rgba(0,0,0,0.05); }
 
     /* Main stage */
     .main {
@@ -215,18 +382,117 @@
 
     .stage {
       width: 100%;
-      max-width: 780px;
+      max-width: 840px;
       margin: 0 auto;
-      padding: 36px 32px 48px;
+      padding: 24px 36px 56px;
       display: flex;
       flex-direction: column;
       flex: 1;
       min-height: 0;
     }
 
+    /* Stage top bar: single clean contact header with round avatar */
+    .stage-topbar {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .crm-avatar {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: var(--ink-strong);
+      color: #FFFFFF;
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .stage-title-group {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.25;
+    }
+
+    .stage-heading {
+      font-family: var(--font-display);
+      font-size: 24px;
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      color: var(--ink-strong);
+    }
+
+    .stage-phone {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      color: var(--ink-secondary);
+      margin-top: 2px;
+    }
+
+    .crm-edit-btn {
+      border: none;
+      background: transparent;
+      color: var(--blue-bright);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 999px;
+    }
+
+    .crm-edit-btn:hover { background: var(--blue-tint); }
+
+    .crm-editor {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      background: var(--surface-1);
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      flex-wrap: wrap;
+    }
+
+    .crm-editor.open { display: flex; }
+
+    .crm-editor input {
+      height: 34px;
+      padding: 0 12px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 13px;
+      outline: none;
+      width: 140px;
+    }
+
+    .crm-editor input.mono { font-family: var(--font-mono); width: 165px; }
+    .crm-editor input:focus { border-color: var(--ink-strong); }
+
+    .crm-save-btn {
+      height: 34px;
+      padding: 0 14px;
+      border: none;
+      border-radius: 999px;
+      background: var(--ink-strong);
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
     /* Dialer */
     .dialer {
-      padding-bottom: 28px;
+      padding: 26px 0 24px;
       border-bottom: 1px solid var(--border);
     }
 
@@ -236,134 +502,181 @@
       align-items: center;
     }
 
-    .phone-input {
+    .prompt-pill {
       flex: 1;
-      height: 54px;
+      height: 52px;
       padding: 0 20px;
-      font-family: var(--font-mono);
-      font-size: 20px;
-      color: var(--ink);
-      background: var(--sidebar);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      outline: none;
-      transition: border-color 0.15s, background-color 0.15s;
-    }
-
-    .phone-input::placeholder { color: var(--ink-muted); }
-    .phone-input:focus {
-      background: var(--bg);
-      border-color: var(--ink);
-    }
-
-    .prompt-input {
-      width: 100%;
-      height: 44px;
-      margin-top: 12px;
-      padding: 0 18px;
       font-family: var(--font-sans);
-      font-size: 15px;
+      font-size: 16px;
       color: var(--ink);
-      background: var(--bg);
+      background: var(--surface-1);
       border: 1px solid var(--border);
       border-radius: 999px;
       outline: none;
-      transition: border-color 0.15s;
+      transition: border-color 150ms var(--ease), background-color 150ms var(--ease);
     }
 
-    .prompt-input::placeholder { color: var(--ink-muted); }
-    .prompt-input:focus { border-color: var(--ink); }
+    .prompt-pill::placeholder { color: var(--ink-muted); }
+    .prompt-pill:focus { background: var(--bg); border-color: var(--ink-strong); }
+    .prompt-pill:disabled { opacity: 0.65; }
 
     .btn-primary {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      height: 54px;
-      padding: 0 28px;
+      height: 52px;
+      padding: 0 26px;
       border-radius: 999px;
       border: none;
-      background: var(--ink);
+      background: var(--ink-strong);
       color: #FFFFFF;
       font-family: var(--font-sans);
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 500;
       cursor: pointer;
       white-space: nowrap;
-      transition: opacity 0.15s;
+      transition: opacity 150ms var(--ease);
     }
 
     .btn-primary:hover:not(:disabled) { opacity: 0.88; }
     .btn-primary:disabled { opacity: 0.35; cursor: not-allowed; }
 
     .btn-danger {
-      height: 54px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      height: 52px;
       padding: 0 24px;
       border-radius: 999px;
-      border: 1px solid var(--danger);
-      background: #FFFFFF;
-      color: var(--danger);
+      border: 1px solid var(--red);
+      background: var(--bg);
+      color: var(--red);
       font-family: var(--font-sans);
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 500;
       cursor: pointer;
       white-space: nowrap;
-      display: none;
+      transition: background-color 150ms var(--ease), color 150ms var(--ease);
     }
 
-    .btn-danger.visible {
-      display: inline-flex;
-      align-items: center;
-    }
-
-    .btn-danger:hover {
-      background: var(--danger);
-      color: #FFFFFF;
-    }
+    .btn-danger.visible { display: inline-flex; }
+    .btn-danger:hover { background: var(--red); color: #FFFFFF; }
 
     .feedback {
-      margin-top: 12px;
-      min-height: 20px;
+      margin-top: 10px;
+      min-height: 18px;
       font-size: 14px;
       color: var(--ink-secondary);
     }
-    .feedback.err { color: var(--danger); }
+    .feedback.err { color: var(--red); }
 
-    /* Past call header (when viewing saved call) */
+    /* Live admin guide box (shown only while call is LIVE) */
+    .instruct-card {
+      display: none;
+      margin-top: 18px;
+      padding: 16px 18px;
+      background: #F8FAFF;
+      border: 1px solid #D2E3FC;
+      border-radius: 18px;
+    }
+
+    .instruct-card.visible { display: block; }
+
+    .instruct-title {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--blue);
+      margin-bottom: 10px;
+    }
+
+    .instruct-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .instruct-input {
+      flex: 1;
+      height: 44px;
+      padding: 0 16px;
+      border: 1px solid #C6DAF7;
+      border-radius: 999px;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      outline: none;
+    }
+
+    .instruct-input:focus { border-color: var(--blue); }
+
+    .btn-instruct {
+      height: 44px;
+      padding: 0 20px;
+      border: none;
+      border-radius: 999px;
+      background: var(--blue);
+      color: #FFFFFF;
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-instruct:hover:not(:disabled) { background: #0842A0; }
+    .btn-instruct:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .quick-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .quick-chip {
+      border: 1px solid #D2E3FC;
+      background: var(--bg);
+      color: var(--blue);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background-color 120ms var(--ease);
+    }
+
+    .quick-chip:hover { background: var(--blue-tint); }
+
+    .instruct-status {
+      margin-top: 8px;
+      min-height: 16px;
+      font-size: 13px;
+      color: var(--ink-secondary);
+    }
+    .instruct-status.err { color: var(--red); }
+
+    /* Past call header (compact, non-duplicated) */
     .saved-header {
       display: none;
-      padding-bottom: 24px;
+      padding: 20px 0;
       border-bottom: 1px solid var(--border);
     }
 
-    .saved-header.visible { display: block; }
-
-    .saved-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-    }
-
-    .saved-phone {
-      font-family: var(--font-mono);
-      font-size: 24px;
-      font-weight: 500;
-      letter-spacing: -0.02em;
-    }
+    .saved-header.visible { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 
     .saved-meta {
-      margin-top: 6px;
       font-size: 14px;
       color: var(--ink-secondary);
-      display: flex;
-      gap: 12px;
-      flex-wrap: wrap;
     }
 
     .saved-prompt {
-      margin-top: 12px;
+      margin-top: 4px;
       font-size: 15px;
-      color: var(--ink-secondary);
+      color: var(--ink);
     }
 
     .btn-redial {
@@ -372,7 +685,7 @@
       border-radius: 999px;
       border: 1px solid var(--border-strong);
       background: var(--bg);
-      color: var(--ink);
+      color: var(--ink-strong);
       font-family: var(--font-sans);
       font-size: 14px;
       font-weight: 500;
@@ -380,32 +693,26 @@
       white-space: nowrap;
     }
 
-    .btn-redial:hover { background: var(--hover); }
+    .btn-redial:hover { background: var(--surface-2); }
 
     /* Transcript */
     .transcript-section {
       flex: 1;
       display: flex;
       flex-direction: column;
-      padding-top: 28px;
+      padding-top: 26px;
       min-height: 0;
     }
 
     .transcript-head {
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      gap: 12px;
       margin-bottom: 22px;
     }
 
-    .transcript-meta {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
     .transcript-title {
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 600;
       text-transform: uppercase;
       letter-spacing: 0.06em;
@@ -418,17 +725,17 @@
       font-weight: 500;
       padding: 3px 10px;
       border-radius: 999px;
-      background: var(--surface);
+      background: var(--surface-2);
       color: var(--ink-secondary);
       text-transform: uppercase;
     }
 
-    .state-tag.dialing { color: var(--accent); background: #EFF6FF; }
-    .state-tag.connected { color: var(--live); background: #F0FDF4; }
+    .state-tag.dialing { color: var(--blue-bright); background: var(--blue-tint); }
+    .state-tag.connected { color: var(--green); background: var(--green-tint); }
 
     .timer {
       font-family: var(--font-mono);
-      font-size: 14px;
+      font-size: 13px;
       color: var(--ink-muted);
       font-variant-numeric: tabular-nums;
     }
@@ -446,7 +753,7 @@
 
     .turn {
       display: grid;
-      grid-template-columns: 76px 70px 1fr;
+      grid-template-columns: 76px 84px 1fr;
       gap: 16px;
       align-items: baseline;
     }
@@ -463,10 +770,13 @@
       font-weight: 600;
       text-transform: uppercase;
       letter-spacing: 0.04em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
-    .turn-role.agent { color: var(--accent); }
-    .turn-role.user { color: var(--ink); }
+    .turn-role.agent { color: var(--blue-bright); }
+    .turn-role.user { color: var(--ink-strong); }
 
     .turn-text {
       font-size: 17px;
@@ -476,10 +786,11 @@
       word-break: break-word;
     }
 
-    @media (max-width: 780px) {
+    @media (max-width: 820px) {
       .shell { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
-      .sidebar { max-height: 220px; border-right: none; border-bottom: 1px solid var(--border); }
-      .stage { padding: 24px 18px 36px; }
+      .sidebar { max-height: 260px; border-right: none; border-bottom: 1px solid var(--border); }
+      .stage { padding: 20px 18px 36px; }
+      .stage-topbar { flex-direction: column; align-items: flex-start; }
       .dial-row { flex-direction: column; align-items: stretch; }
       .turn { grid-template-columns: 64px 1fr; gap: 4px 12px; }
       .turn-text { grid-column: 1 / -1; font-size: 16px; }
@@ -502,55 +813,95 @@
           <span>+</span>
         </button>
       </div>
-      <div class="history-label">Calls</div>
-      <div id="history-list" class="history-list">
-        <div class="history-empty">No calls yet.</div>
+
+      <div class="sidebar-scroll">
+        <div>
+          <div class="sb-head">
+            <span class="sb-label">Saved Contacts</span>
+            <button id="toggle-add-contact" class="sb-add-btn" type="button">+ Add</button>
+          </div>
+          <form id="add-contact-form" class="add-contact-form">
+            <input id="new-contact-name" type="text" placeholder="Name (e.g. John Smith)" required />
+            <input id="new-contact-phone" class="mono" type="tel" placeholder="+65 9123 4567" required />
+            <div class="add-contact-actions">
+              <button id="cancel-add-contact" class="btn-xs cancel" type="button">Cancel</button>
+              <button class="btn-xs save" type="submit">Save</button>
+            </div>
+          </form>
+          <div id="contacts-list" class="sb-list"></div>
+        </div>
+
+        <div>
+          <div class="sb-head">
+            <span class="sb-label">Recent Calls</span>
+          </div>
+          <div id="history-list" class="sb-list">
+            <div class="sb-empty">No calls yet.</div>
+          </div>
+        </div>
       </div>
     </aside>
 
     <main class="main">
       <div class="stage">
+        <div class="stage-topbar">
+          <span id="crm-avatar" class="crm-avatar">JS</span>
+          <div class="stage-title-group">
+            <h1 id="stage-heading" class="stage-heading">John Smith</h1>
+            <span id="crm-phone" class="stage-phone">+65 9123 4567</span>
+          </div>
+        </div>
+
         <section id="dialer-section" class="dialer">
           <form id="dial-form">
             <div class="dial-row">
               <input
-                id="phone"
-                class="phone-input"
-                type="tel"
-                placeholder="+65 9123 4567"
-                required
-                autocomplete="off"
+                id="prompt"
+                class="prompt-pill"
+                type="text"
+                placeholder="What should the agent say?"
+                value="Confirm our meeting tomorrow at 2 PM and ask if they have any questions."
               />
               <button id="call-btn" class="btn-primary" type="submit">Make outbound call</button>
               <button id="end-btn" class="btn-danger" type="button">Hang up</button>
             </div>
-            <input
-              id="prompt"
-              class="prompt-input"
-              type="text"
-              placeholder="What should the agent say? (optional)"
-              value="Check in briefly and confirm our meeting tomorrow at 2 PM."
-            />
             <div id="feedback" class="feedback"></div>
+          </form>
+
+          <form id="instruct-card" class="instruct-card">
+            <div class="instruct-title">Live Agent Guidance</div>
+            <div class="instruct-row">
+              <input
+                id="instruct-input"
+                class="instruct-input"
+                type="text"
+                placeholder="Type a live update (e.g. Move the meeting to 4 PM)"
+                autocomplete="off"
+              />
+              <button id="instruct-btn" class="btn-instruct" type="submit">Send</button>
+            </div>
+            <div class="quick-chips">
+              <button class="quick-chip" type="button" data-text="Reschedule the meeting to 4 PM instead of 2 PM.">Reschedule to 4 PM</button>
+              <button class="quick-chip" type="button" data-text="Offer a 15-minute call instead if they are busy.">Offer 15-min slot</button>
+              <button class="quick-chip" type="button" data-text="Politely wrap up the conversation now.">Wrap up</button>
+            </div>
+            <div id="instruct-status" class="instruct-status"></div>
           </form>
         </section>
 
         <section id="saved-header" class="saved-header">
-          <div class="saved-top">
-            <span id="saved-phone" class="saved-phone"></span>
-            <button id="redial-btn" class="btn-redial" type="button">Redial</button>
+          <div>
+            <div id="saved-meta" class="saved-meta"></div>
+            <div id="saved-prompt" class="saved-prompt"></div>
           </div>
-          <div id="saved-meta" class="saved-meta"></div>
-          <div id="saved-prompt" class="saved-prompt"></div>
+          <button id="redial-btn" class="btn-redial" type="button">Redial</button>
         </section>
 
         <section class="transcript-section">
           <div class="transcript-head">
-            <div class="transcript-meta">
-              <span class="transcript-title">Live Transcript</span>
-              <span id="call-badge" class="state-tag">Idle</span>
-              <span id="call-timer" class="timer">00:00</span>
-            </div>
+            <span class="transcript-title">Live Transcript</span>
+            <span id="call-badge" class="state-tag">Idle</span>
+            <span id="call-timer" class="timer">00:00</span>
           </div>
           <div id="log" class="log">
             <div id="log-empty" class="log-empty">Transcript appears here once the call connects.</div>
@@ -561,37 +912,88 @@
   </div>
 
   <script>
+    const CONTACTS_KEY = "nw_contacts_v1";
+    const SELECTED_CONTACT_KEY = "nw_selected_contact_v1";
+
+    function loadContacts() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(CONTACTS_KEY) || "null");
+        if (Array.isArray(raw) && raw.length) return raw;
+      } catch {}
+      // Migrate previous single saved contact if present
+      const legacyName = localStorage.getItem("nw_crm_name") || "John Smith";
+      const legacyPhone = localStorage.getItem("nw_crm_phone") || "+65 9123 4567";
+      return [{ id: "default-1", name: legacyName, phone: legacyPhone }];
+    }
+
+    function saveContacts() {
+      localStorage.setItem(CONTACTS_KEY, JSON.stringify(contacts));
+      localStorage.setItem(SELECTED_CONTACT_KEY, selectedContactId);
+    }
+
+    let contacts = loadContacts();
+    let selectedContactId = localStorage.getItem(SELECTED_CONTACT_KEY) || contacts[0].id;
+    if (!contacts.some(c => c.id === selectedContactId)) {
+      selectedContactId = contacts[0].id;
+    }
+
+    function activeContact() {
+      return contacts.find(c => c.id === selectedContactId) || contacts[0];
+    }
+
     let calls = [];
     let liveCall = { id: null, status: "idle", phone: null, connected_at: null };
-    let viewingCallId = null; // null = new/live dialer view; string = viewing saved/active call id
+    let viewingCallId = null;
     let activeTurn = null;
     let timerInterval = null;
     let callStartedAt = null;
     let agentConnected = false;
     let sseConnected = false;
+    let currentSavedRecord = null;
+
+    const contactsList = document.getElementById("contacts-list");
+    const toggleAddContact = document.getElementById("toggle-add-contact");
+    const addContactForm = document.getElementById("add-contact-form");
+    const cancelAddContact = document.getElementById("cancel-add-contact");
+    const newContactName = document.getElementById("new-contact-name");
+    const newContactPhone = document.getElementById("new-contact-phone");
 
     const historyList = document.getElementById("history-list");
     const newCallBtn = document.getElementById("new-call-btn");
+    const stageHeading = document.getElementById("stage-heading");
     const dialerSection = document.getElementById("dialer-section");
     const savedHeader = document.getElementById("saved-header");
-    const savedPhoneEl = document.getElementById("saved-phone");
     const savedMetaEl = document.getElementById("saved-meta");
     const savedPromptEl = document.getElementById("saved-prompt");
     const redialBtn = document.getElementById("redial-btn");
 
+    let editingContactId = null;
+
+    const crmAvatar = document.getElementById("crm-avatar");
+    const crmPhoneEl = document.getElementById("crm-phone");
+
     const dialForm = document.getElementById("dial-form");
-    const phoneInput = document.getElementById("phone");
     const promptInput = document.getElementById("prompt");
     const callBtn = document.getElementById("call-btn");
     const endBtn = document.getElementById("end-btn");
     const feedback = document.getElementById("feedback");
+
+    const instructCard = document.getElementById("instruct-card");
+    const instructInput = document.getElementById("instruct-input");
+    const instructBtn = document.getElementById("instruct-btn");
+    const instructStatus = document.getElementById("instruct-status");
+
     const logEl = document.getElementById("log");
     const statusDot = document.getElementById("status-dot");
     const statusText = document.getElementById("status-text");
     const callBadge = document.getElementById("call-badge");
     const callTimer = document.getElementById("call-timer");
 
-    let currentSavedRecord = null;
+    function initialsOf(name) {
+      const parts = (name || "").trim().split(/\s+/).filter(Boolean);
+      if (!parts.length) return "CR";
+      return parts.slice(0, 2).map(p => p[0].toUpperCase()).join("");
+    }
 
     function fmtTime(iso) {
       const d = iso ? new Date(iso) : new Date();
@@ -602,8 +1004,7 @@
       if (!iso) return "";
       const d = new Date(iso);
       const now = new Date();
-      const sameDay = d.toDateString() === now.toDateString();
-      if (sameDay) {
+      if (d.toDateString() === now.toDateString()) {
         return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
       }
       return d.toLocaleDateString([], { month: "short", day: "numeric" });
@@ -615,6 +1016,133 @@
       const ss = String(s % 60).padStart(2, "0");
       return `${mm}:${ss}`;
     }
+
+    function renderCrmCard(nameOverride, phoneOverride) {
+      const c = activeContact();
+      const name = nameOverride || c.name;
+      const phone = phoneOverride || c.phone;
+      crmAvatar.textContent = initialsOf(name);
+      stageHeading.textContent = name;
+      crmPhoneEl.textContent = phone;
+    }
+
+    function openContactForm(contact) {
+      editingContactId = contact ? contact.id : null;
+      newContactName.value = contact ? contact.name : "";
+      newContactPhone.value = contact ? contact.phone : "";
+      addContactForm.classList.add("open");
+      newContactName.focus();
+    }
+
+    function closeContactForm() {
+      editingContactId = null;
+      addContactForm.classList.remove("open");
+      newContactName.value = "";
+      newContactPhone.value = "";
+    }
+
+    function renderContacts() {
+      contactsList.innerHTML = "";
+      contacts.forEach((c) => {
+        const item = document.createElement("div");
+        item.className = "contact-item" + (c.id === selectedContactId && viewingCallId === null ? " active" : "");
+
+        const av = document.createElement("span");
+        av.className = "avatar-sm";
+        av.textContent = initialsOf(c.name);
+
+        const meta = document.createElement("div");
+        meta.className = "contact-meta";
+        const nm = document.createElement("div");
+        nm.className = "contact-name";
+        nm.textContent = c.name;
+        const ph = document.createElement("div");
+        ph.className = "contact-phone";
+        ph.textContent = c.phone;
+        meta.appendChild(nm);
+        meta.appendChild(ph);
+
+        item.appendChild(av);
+        item.appendChild(meta);
+
+        const actions = document.createElement("div");
+        actions.className = "item-actions";
+
+        const editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.className = "item-act-btn";
+        editBtn.textContent = "Edit";
+        editBtn.title = "Edit contact";
+        editBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (isLiveActive() && c.id === selectedContactId) return;
+          openContactForm(c);
+        });
+        actions.appendChild(editBtn);
+
+        if (contacts.length > 1) {
+          const del = document.createElement("button");
+          del.type = "button";
+          del.className = "item-act-btn del";
+          del.textContent = "×";
+          del.title = "Remove contact";
+          del.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (isLiveActive() && c.id === selectedContactId) return;
+            contacts = contacts.filter(x => x.id !== c.id);
+            if (selectedContactId === c.id) selectedContactId = contacts[0].id;
+            saveContacts();
+            renderCrmCard();
+            renderContacts();
+          });
+          actions.appendChild(del);
+        }
+
+        item.appendChild(actions);
+
+        item.addEventListener("click", () => {
+          if (isLiveActive()) return;
+          selectedContactId = c.id;
+          saveContacts();
+          showNewCallView();
+        });
+
+        contactsList.appendChild(item);
+      });
+    }
+
+    toggleAddContact.addEventListener("click", () => {
+      if (addContactForm.classList.contains("open") && editingContactId === null) {
+        closeContactForm();
+      } else {
+        openContactForm(null);
+      }
+    });
+
+    cancelAddContact.addEventListener("click", closeContactForm);
+
+    addContactForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = newContactName.value.trim();
+      const phone = newContactPhone.value.trim();
+      if (!name || !phone) return;
+      if (editingContactId) {
+        const target = contacts.find(x => x.id === editingContactId);
+        if (target) {
+          target.name = name;
+          target.phone = phone;
+        }
+      } else {
+        const rec = { id: "c-" + Date.now().toString(36), name, phone };
+        contacts.unshift(rec);
+        selectedContactId = rec.id;
+      }
+      saveContacts();
+      closeContactForm();
+      renderCrmCard();
+      if (!isLiveActive()) showNewCallView();
+      else renderContacts();
+    });
 
     function updateHeaderStatus(missingEnv) {
       if (missingEnv && missingEnv.length) {
@@ -657,12 +1185,14 @@
 
     function syncDialerControls() {
       const active = isLiveActive();
+      const connected = liveCall.status === "connected";
       callBtn.style.display = active ? "none" : "inline-flex";
       callBtn.disabled = active;
       callBtn.textContent = "Make outbound call";
       endBtn.classList.toggle("visible", active);
-      phoneInput.disabled = active;
       promptInput.disabled = active;
+      instructCard.classList.toggle("visible", connected);
+      if (!connected) instructStatus.textContent = "";
     }
 
     function setTranscriptStatus(status, connectedAt, durationSeconds) {
@@ -684,20 +1214,41 @@
     function resetTranscript(placeholder) {
       activeTurn = null;
       logEl.innerHTML = "";
-      const empty = document.createElement("div");
-      empty.id = "log-empty";
-      empty.className = "log-empty";
-      empty.textContent = placeholder;
-      logEl.appendChild(empty);
+      if (placeholder) {
+        const empty = document.createElement("div");
+        empty.id = "log-empty";
+        empty.className = "log-empty";
+        empty.textContent = placeholder;
+        logEl.appendChild(empty);
+      }
+    }
+
+    function firstNameOf(name) {
+      const first = (name || "").trim().split(/\s+/)[0];
+      return first || "Caller";
+    }
+
+    function currentCallerLabel() {
+      if (currentSavedRecord && currentSavedRecord.contact_name) {
+        return firstNameOf(currentSavedRecord.contact_name);
+      }
+      if (liveCall.id && isViewingLiveCall()) {
+        const rec = calls.find(c => c.id === liveCall.id);
+        if (rec && rec.contact_name) return firstNameOf(rec.contact_name);
+      }
+      const c = activeContact();
+      return c && c.name ? firstNameOf(c.name) : "Caller";
     }
 
     function appendTranscriptDelta(role, text, ts) {
       if (!text) return;
       const normalized = role === "agent" ? "agent" : "user";
-      const label = normalized === "agent" ? "Agent" : "Caller";
+      const label = normalized === "agent" ? "Agent" : currentCallerLabel();
 
       if (activeTurn && activeTurn.role === normalized) {
-        activeTurn.textEl.textContent += text;
+        const prev = activeTurn.textEl.textContent;
+        const sep = prev && /[.?!]$/.test(prev) && !/^\s/.test(text) ? " " : "";
+        activeTurn.textEl.textContent += sep + text;
         return;
       }
 
@@ -734,7 +1285,7 @@
       historyList.innerHTML = "";
       if (!calls.length) {
         const empty = document.createElement("div");
-        empty.className = "history-empty";
+        empty.className = "sb-empty";
         empty.textContent = "No calls yet.";
         historyList.appendChild(empty);
         return;
@@ -744,46 +1295,45 @@
         const item = document.createElement("div");
         item.className = "history-item" + (viewingCallId === c.id ? " active" : "");
 
-        const phoneRow = document.createElement("div");
-        phoneRow.className = "history-phone";
+        const titleRow = document.createElement("div");
+        titleRow.className = "history-title";
         if (c.status === "connected" || c.status === "dialing") {
           const d = document.createElement("span");
           d.className = "dot ready";
-          phoneRow.appendChild(d);
+          titleRow.appendChild(d);
         }
-        const phoneTxt = document.createElement("span");
-        phoneTxt.textContent = c.phone;
-        phoneRow.appendChild(phoneTxt);
+        const titleTxt = document.createElement("span");
+        titleTxt.textContent = c.contact_name || c.phone;
+        titleRow.appendChild(titleTxt);
 
         const sub = document.createElement("div");
         sub.className = "history-sub";
         const when = fmtShortDate(c.started_at);
+        const prefix = c.contact_name ? `${c.phone} · ${when}` : when;
         if (c.status === "connected") {
-          sub.textContent = `${when} · Live`;
+          sub.textContent = `${prefix} · Live`;
         } else if (c.status === "dialing") {
-          sub.textContent = `${when} · Ringing`;
+          sub.textContent = `${prefix} · Ringing`;
         } else if (c.error) {
-          sub.textContent = `${when} · ${c.error}`;
+          sub.textContent = `${prefix} · ${c.error}`;
         } else if (c.duration_seconds > 0) {
-          sub.textContent = `${when} · ${fmtDuration(c.duration_seconds)}`;
+          sub.textContent = `${prefix} · ${fmtDuration(c.duration_seconds)}`;
         } else {
-          sub.textContent = `${when} · Ended`;
+          sub.textContent = `${prefix} · Ended`;
         }
 
         const del = document.createElement("button");
         del.type = "button";
-        del.className = "history-del";
+        del.className = "item-del";
         del.textContent = "×";
         del.title = "Delete call";
         del.addEventListener("click", async (e) => {
           e.stopPropagation();
           const res = await fetch(`/api/calls/${c.id}`, { method: "DELETE" });
-          if (res.ok && viewingCallId === c.id) {
-            showNewCallView();
-          }
+          if (res.ok && viewingCallId === c.id) showNewCallView();
         });
 
-        item.appendChild(phoneRow);
+        item.appendChild(titleRow);
         item.appendChild(sub);
         if (c.status !== "connected" && c.status !== "dialing") {
           item.appendChild(del);
@@ -801,17 +1351,19 @@
       savedHeader.classList.remove("visible");
       feedback.className = "feedback";
       feedback.textContent = "";
+      renderCrmCard();
       syncDialerControls();
       if (!isLiveActive()) {
         setTranscriptStatus("idle", null, 0);
         resetTranscript("Transcript appears here once the call connects.");
       }
+      renderContacts();
       renderHistory();
-      phoneInput.focus();
     }
 
     async function loadCall(callId) {
       viewingCallId = callId;
+      renderContacts();
       renderHistory();
 
       const res = await fetch(`/api/calls/${callId}`);
@@ -820,6 +1372,7 @@
       currentSavedRecord = rec;
 
       const isThisLive = liveCall.id === rec.id && isLiveActive();
+      renderCrmCard(rec.contact_name || rec.phone, rec.phone);
       if (isThisLive) {
         dialerSection.style.display = "block";
         savedHeader.classList.remove("visible");
@@ -827,7 +1380,6 @@
       } else {
         dialerSection.style.display = "none";
         savedHeader.classList.add("visible");
-        savedPhoneEl.textContent = rec.phone;
         const metaParts = [new Date(rec.started_at).toLocaleString()];
         if (rec.duration_seconds > 0) metaParts.push(fmtDuration(rec.duration_seconds));
         if (rec.error) metaParts.push(rec.error);
@@ -849,12 +1401,58 @@
 
     redialBtn.addEventListener("click", () => {
       if (currentSavedRecord) {
-        phoneInput.value = currentSavedRecord.phone;
-        if (currentSavedRecord.prompt) {
-          promptInput.value = currentSavedRecord.prompt;
+        const match = contacts.find(c => c.phone === currentSavedRecord.phone);
+        if (match) {
+          selectedContactId = match.id;
+        } else {
+          const rec = {
+            id: "c-" + Date.now().toString(36),
+            name: currentSavedRecord.contact_name || currentSavedRecord.phone,
+            phone: currentSavedRecord.phone
+          };
+          contacts.unshift(rec);
+          selectedContactId = rec.id;
         }
+        saveContacts();
+        if (currentSavedRecord.prompt) promptInput.value = currentSavedRecord.prompt;
       }
       showNewCallView();
+    });
+
+    async function sendInstruction(text) {
+      const clean = text.trim();
+      if (!clean) return;
+      instructBtn.disabled = true;
+      instructStatus.className = "instruct-status";
+      instructStatus.textContent = "Sending...";
+      try {
+        const res = await fetch("/api/instruct", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: clean })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Could not send instruction");
+        instructInput.value = "";
+        instructStatus.textContent = `Sent to agent: "${data.text}"`;
+      } catch (err) {
+        instructStatus.className = "instruct-status err";
+        instructStatus.textContent = err.message;
+      } finally {
+        instructBtn.disabled = false;
+        instructInput.focus();
+      }
+    }
+
+    instructCard.addEventListener("submit", (e) => {
+      e.preventDefault();
+      sendInstruction(instructInput.value);
+    });
+
+    document.querySelectorAll(".quick-chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        sendInstruction(chip.getAttribute("data-text") || "");
+      });
     });
 
     const es = new EventSource("/api/events");
@@ -871,23 +1469,16 @@
 
     es.onmessage = (msg) => {
       let ev;
-      try {
-        ev = JSON.parse(msg.data);
-      } catch {
-        return;
-      }
+      try { ev = JSON.parse(msg.data); } catch { return; }
 
       if (ev.type === "init") {
         agentConnected = !!ev.agent_connected;
         updateHeaderStatus(ev.missing_env);
         calls = Array.isArray(ev.calls) ? ev.calls : [];
-        if (ev.call) {
-          liveCall = ev.call;
-        }
+        if (ev.call) liveCall = ev.call;
         syncDialerControls();
         if (isLiveActive()) {
           viewingCallId = liveCall.id;
-          if (liveCall.phone) phoneInput.value = liveCall.phone;
           setTranscriptStatus(liveCall.status, liveCall.connected_at);
           if (Array.isArray(ev.turns) && ev.turns.length) {
             resetTranscript("");
@@ -896,6 +1487,7 @@
             resetTranscript("Ringing...");
           }
         }
+        renderContacts();
         renderHistory();
         return;
       }
@@ -919,9 +1511,7 @@
           phone: ev.phone,
           connected_at: ev.connected_at
         };
-        if (Array.isArray(ev.calls)) {
-          calls = ev.calls;
-        }
+        if (Array.isArray(ev.calls)) calls = ev.calls;
         syncDialerControls();
         renderHistory();
 
@@ -976,8 +1566,8 @@
       feedback.className = "feedback";
       feedback.textContent = "";
 
-      const phone = phoneInput.value.trim();
-      if (!phone) return;
+      const c = activeContact();
+      if (!c || !c.phone.trim()) return;
 
       callBtn.disabled = true;
       callBtn.textContent = "Dialing...";
@@ -987,16 +1577,16 @@
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            phone,
+            phone: c.phone.trim(),
+            contact_name: c.name.trim() || null,
             prompt: promptInput.value.trim() || null
           })
         });
         const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data.detail || "Failed to place call");
-        }
+        if (!res.ok) throw new Error(data.detail || "Failed to place call");
         viewingCallId = data.call_id;
         resetTranscript("Ringing...");
+        renderContacts();
         renderHistory();
       } catch (err) {
         feedback.className = "feedback err";
@@ -1024,6 +1614,9 @@
         endBtn.disabled = false;
       }
     });
+
+    renderCrmCard();
+    renderContacts();
   </script>
 </body>
 </html>
