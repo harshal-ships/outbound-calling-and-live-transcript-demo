@@ -51,7 +51,7 @@ Browser (index.html)
    | :--- | :--- |
    | `AGENTDUET_API_KEY` | Your AgentDuet API key |
    | `AGENTDUET_CONNECTOR_UUID` | Your AgentDuet connector UUID |
-   | `AGENTDUET_SUBSCRIBER_ID` | Your outbound caller ID / line (E.164, e.g. `+6562796909`) |
+   | `AGENTDUET_SUBSCRIBER_ID` | Your outbound caller ID / line (E.164, e.g. `+6591926999`) |
    | `GEMINI_API_KEY` | Your Google Gemini API key |
 
 4. **Run the server**
